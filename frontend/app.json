@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "HMS Mobile",
+    "slug": "hms-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hms.mobile"
+    },
+    "android": {
+      "package": "com.hms.mobile"
+    },
+    "plugins": [
+      "expo-asset"
+    ]
+  }
+}
