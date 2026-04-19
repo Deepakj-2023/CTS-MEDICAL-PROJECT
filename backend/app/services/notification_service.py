@@ -4,7 +4,7 @@ Notification service — create, read, snooze notifications.
 
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 
 from app.models.notification import Notification
 from app.utils.logger import get_logger
@@ -43,11 +43,14 @@ def get_notifications_for_patient(
     patient_id: int,
     limit: int = 50,
 ) -> List[Notification]:
-    """Get recent notifications for a patient."""
+    """
+    Get ALL notifications for a patient, sorted by sent_at descending.
+    No time-based filtering — notifications persist permanently.
+    """
     return (
         db.query(Notification)
         .filter(Notification.patient_id == patient_id)
-        .order_by(Notification.created_at.desc())
+        .order_by(Notification.sent_at.desc())
         .limit(limit)
         .all()
     )

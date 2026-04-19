@@ -22,7 +22,7 @@ export default function CaretakerDashboard() {
     try {
       const [missedRes, notifRes] = await Promise.all([
         medicationAPI.getMissed(user.patientId),
-        notificationAPI.getByPatient(user.patientId),
+        notificationAPI.getByPatient(user.patientId, true),
       ]);
       setMissed(missedRes.data.missed || []);
       setAlerts((notifRes.data || []).filter(n => n.type === 'caretaker_alert'));

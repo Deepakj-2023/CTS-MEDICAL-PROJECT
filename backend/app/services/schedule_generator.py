@@ -191,6 +191,7 @@ def generate_schedule_for_prescription(db: Session, prescription: Prescription) 
     Uses AI to interpret frequency text and create schedule entries
     for the start_date (and optionally a range of dates).
     Also creates notification records for each schedule entry immediately.
+    This is the SINGLE SOURCE OF TRUTH for reminder notifications.
     """
     from app.services.notification_service import create_notification
 
@@ -234,16 +235,17 @@ def generate_schedule_for_prescription(db: Session, prescription: Prescription) 
 
     db.commit()
 
-    # ── Create notification records for each schedule entry ──
+    logger.info(
+        "Created %d schedule entries for prescription id=%d",
+        len(schedules), prescription.id,
+    )
+
+    # ── Create notification records for EVERY schedule entry ──
+    notifications_created = 0
     for schedule in schedules:
-        db.refresh(schedule)  # get the auto-generated ID
         sched_datetime = datetime.combine(schedule.scheduled_date, schedule.scheduled_time)
         title = f"Time to take {prescription.medication_name}"
-        body = (
-            f"{prescription.dosage} - "
-            f"{prescription.instructions or prescription.frequency} "
-            f"({sched_datetime.strftime('%I:%M %p')})"
-        )
+        body = f"{prescription.dosage} - {prescription.instructions or prescription.frequency}"
         try:
             create_notification(
                 db=db,
@@ -254,11 +256,12 @@ def generate_schedule_for_prescription(db: Session, prescription: Prescription) 
                 schedule_id=schedule.id,
                 sent_at_override=sched_datetime,
             )
+            notifications_created += 1
         except Exception as e:
-            logger.warning("Failed to create notification for schedule %d: %s", schedule.id, e)
+            logger.error("Failed to create notification for schedule id=%d: %s", schedule.id, e)
 
     logger.info(
-        "Created %d schedule entries + notifications for prescription id=%d",
-        len(schedules), prescription.id,
+        "Created %d notifications for prescription id=%d",
+        notifications_created, prescription.id,
     )
     return schedules

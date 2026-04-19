@@ -14,12 +14,21 @@ router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
 
 @router.get("/{patient_id}", response_model=List[NotificationResponse])
-def get_notifications(patient_id: int, limit: int = 50, db: Session = Depends(get_db)):
-    """Get notifications for a patient."""
+def get_notifications(
+    patient_id: int,
+    limit: int = 50,
+    db: Session = Depends(get_db)
+):
+    """Get ALL notifications for a patient (no time-based filtering)."""
     patient = patient_service.get_patient(db, patient_id)
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
-    return notification_service.get_notifications_for_patient(db, patient_id, limit=limit)
+    
+    return notification_service.get_notifications_for_patient(
+        db, 
+        patient_id, 
+        limit=limit,
+    )
 
 
 @router.post("/snooze")

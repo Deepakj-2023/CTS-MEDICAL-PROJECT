@@ -23,10 +23,10 @@ class Notification(Base):
     type = Column(String(30), nullable=False, default="reminder")  # reminder | missed_alert | caretaker_alert
     status = Column(String(20), nullable=False, default="sent")  # sent | read | snoozed
     is_read = Column(Boolean, default=False)
-    sent_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    sent_at = Column(DateTime, default=lambda: datetime.now())
     snoozed_until = Column(DateTime, nullable=True)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now())
 
     # ── Relationships ──
     patient = relationship("Patient", back_populates="notifications")

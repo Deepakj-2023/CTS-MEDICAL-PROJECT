@@ -42,7 +42,8 @@ export const medicationAPI = {
 
 // ── Notification APIs ──
 export const notificationAPI = {
-  getByPatient: (patientId) => api.get(`/notifications/${patientId}`),
+  getByPatient: (patientId, isCaretaker = false) => 
+    api.get(`/notifications/${patientId}`, { params: { is_caretaker: isCaretaker } }),
   snooze: (notificationId, minutes = 5) =>
     api.post('/notifications/snooze', { notification_id: notificationId, snooze_minutes: minutes }),
   updateSettings: (patientId, enabled) =>
