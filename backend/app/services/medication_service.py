@@ -1,5 +1,5 @@
 """
-Medication service — today's schedule, mark taken, missed detection.
+Medication service — today's schedule, mark taken, history, missed detection.
 """
 
 from sqlalchemy.orm import Session, joinedload
@@ -61,7 +61,9 @@ def mark_medication_taken(db: Session, schedule_id: int) -> Optional[MedicationS
     return schedule
 
 
-def get_pending_schedules_at_time(db: Session, target_time_min: datetime, target_time_max: datetime) -> List:
+def get_pending_schedules_at_time(
+    db: Session, target_time_min: datetime, target_time_max: datetime
+) -> List:
     """Get all pending schedules within a time window (for the reminder worker)."""
     today = date.today()
 
@@ -102,7 +104,7 @@ def get_overdue_schedules(db: Session, minutes_overdue: int = 10) -> List:
 
 
 def get_missed_medications(db: Session, patient_id: int) -> List[dict]:
-    """Get all missed medications for a patient (today)."""
+    """Get all missed medications for a patient (today only)."""
     today = date.today()
 
     results = (
@@ -132,3 +134,52 @@ def get_missed_medications(db: Session, patient_id: int) -> List[dict]:
         })
 
     return missed
+
+
+def get_medication_history(db: Session, patient_id: int, limit: int = 100) -> List[dict]:
+    """
+    Get all past medication schedule records (before today) for a patient.
+
+    Returns missed + taken entries from previous days.
+    This is the permanent historical record shown in the CaretakerDashboard.
+    Today's records are NOT included here — they appear in get_today_schedule().
+    """
+    today = date.today()
+
+    results = (
+        db.query(MedicationSchedule, Prescription)
+        .join(Prescription, MedicationSchedule.prescription_id == Prescription.id)
+        .filter(
+            Prescription.patient_id == patient_id,
+            MedicationSchedule.scheduled_date < today,         # strictly before today
+            MedicationSchedule.status.in_(["taken", "missed"]),
+        )
+        .order_by(
+            MedicationSchedule.scheduled_date.desc(),
+            MedicationSchedule.scheduled_time.asc(),
+        )
+        .limit(limit)
+        .all()
+    )
+
+    history = []
+    for sched, presc in results:
+        history.append({
+            "id": sched.id,
+            "prescription_id": sched.prescription_id,
+            "scheduled_time": sched.scheduled_time.isoformat(),
+            "scheduled_date": sched.scheduled_date.isoformat(),
+            "type": sched.type,
+            "status": sched.status,                             # "taken" or "missed"
+            "taken_at": sched.taken_at.isoformat() if sched.taken_at else None,
+            "missed_reason": sched.missed_reason,
+            "medication_name": presc.medication_name,
+            "dosage": presc.dosage,
+            "instructions": presc.instructions,
+        })
+
+    logger.info(
+        "History for patient %d: %d record(s) before %s",
+        patient_id, len(history), today,
+    )
+    return history

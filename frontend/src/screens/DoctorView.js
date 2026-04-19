@@ -34,10 +34,11 @@ export default function DoctorView() {
     setLoading(true);
     try {
       await prescriptionAPI.create({...form, patient_id: parseInt(form.patient_id)});
-      Alert.alert('✅ Created','AI generated the medication schedule.');
+      Alert.alert('Created','AI generated the medication schedule.');
       setForm(f=>({...f, medication_name:'', dosage:'', frequency:'', instructions:''}));
     } catch(e) {
-      Alert.alert('Error', e.response?.data?.detail||'Failed');
+      const detail = e.response?.data?.detail || e.message || 'Failed to create prescription.';
+      Alert.alert('Error', detail);
     } finally { setLoading(false); }
   };
 
@@ -47,13 +48,29 @@ export default function DoctorView() {
     }
     setLoading(true);
     try {
-      await patientAPI.create(patientForm);
-      Alert.alert('✅ Created','Patient successfully created.');
+      // Sanitize: convert empty strings to null so backend Optional fields don't fail validation
+      const sanitized = {};
+      for (const [key, value] of Object.entries(patientForm)) {
+        sanitized[key] = (typeof value === 'string' && value.trim() === '') ? null : value;
+      }
+      const res = await patientAPI.create(sanitized);
+      const newPatient = res.data;
+      Alert.alert(
+        'Patient Created!',
+        `Name: ${newPatient.name}\nPatient ID: ${newPatient.id}\n\nGive this ID to the patient for login.`,
+        [{ text: 'OK' }]
+      );
       setPatientForm({name: '', phone: '', date_of_birth: '', gender: 'Male', disease_details: ''});
       setTab('patients');
       patientAPI.getAll().then(r=>setPatients(r.data||[]));
     } catch(e) {
-      Alert.alert('Error', 'Failed to create patient.');
+      const detail = e.response?.data?.detail || e.message || 'Failed to create patient.';
+      const isNetwork = !e.response;
+      if (isNetwork) {
+        Alert.alert('Connection Error', 'Cannot reach the server.\nCheck that the backend is running and the device is on the same WiFi network as the server.');
+      } else {
+        Alert.alert('Error', String(detail));
+      }
     } finally { setLoading(false); }
   };
 

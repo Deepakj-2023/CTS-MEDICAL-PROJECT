@@ -1,7 +1,14 @@
 /**
- * API base URL — change to your backend server address.
+ * API base URL — MUST match the machine running the backend.
+ * Run `ipconfig` on your PC and use the IPv4 address shown under your active network adapter.
+ * Current machine IP: 10.238.234.6
+ *
+ * Examples:
+ *   Physical Android device on same WiFi  → 'http://10.238.234.6:8000'
+ *   Android Emulator (AVD)                → 'http://10.0.2.2:8000'
+ *   iOS Simulator                         → 'http://localhost:8000'
  */
-export const API_BASE_URL = 'http://10.238.234.6:8000'; // Physical device
+export const API_BASE_URL = 'http://10.238.234.6:8000'; // Updated: was 192.168.43.197
 
 /**
  * Colors — premium dark theme palette.

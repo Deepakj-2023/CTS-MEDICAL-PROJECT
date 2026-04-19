@@ -94,7 +94,7 @@ npx expo start
 
 ```bash
 cd backend
-
+docker run -d -p 6379:6379 redis
 # Start Celery worker
 celery -A app.workers.celery_app worker --loglevel=info
 

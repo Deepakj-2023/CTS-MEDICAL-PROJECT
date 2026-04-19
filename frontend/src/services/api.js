@@ -38,12 +38,19 @@ export const medicationAPI = {
   getTodaySchedule: (patientId) => api.get(`/medications/today/${patientId}`),
   markTaken: (scheduleId) => api.post('/medications/mark-taken', { schedule_id: scheduleId }),
   getMissed: (patientId) => api.get(`/medications/missed/${patientId}`),
+  // Full history of taken + missed schedules from past days (for CaretakerDashboard)
+  getHistory: (patientId, limit = 100) =>
+    api.get(`/medications/history/${patientId}`, { params: { limit } }),
 };
 
 // ── Notification APIs ──
 export const notificationAPI = {
-  getByPatient: (patientId, isCaretaker = false) => 
-    api.get(`/notifications/${patientId}`, { params: { is_caretaker: isCaretaker } }),
+  // Today's PENDING medication schedules shown in the patient Notification tab.
+  // Auto-empties as meds are marked taken or go missed (status filter on backend).
+  getByPatient: (patientId) => api.get(`/notifications/${patientId}`),
+  // Permanent missed_alert / caretaker_alert records (for CaretakerDashboard)
+  getAlerts: (patientId, limit = 50) =>
+    api.get(`/notifications/${patientId}/alerts`, { params: { limit } }),
   snooze: (notificationId, minutes = 5) =>
     api.post('/notifications/snooze', { notification_id: notificationId, snooze_minutes: minutes }),
   updateSettings: (patientId, enabled) =>

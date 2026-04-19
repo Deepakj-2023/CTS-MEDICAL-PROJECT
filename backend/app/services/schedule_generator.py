@@ -193,8 +193,6 @@ def generate_schedule_for_prescription(db: Session, prescription: Prescription) 
     Also creates notification records for each schedule entry immediately.
     This is the SINGLE SOURCE OF TRUTH for reminder notifications.
     """
-    from app.services.notification_service import create_notification
-
     schedule_type = _classify_type(
         prescription.medication_name,
         prescription.instructions or "",
@@ -210,12 +208,31 @@ def generate_schedule_for_prescription(db: Session, prescription: Prescription) 
         prescription.id, schedule_type, times,
     )
 
-    # Generate schedules for start_date through end_date (max 30 days)
+    # ── Determine schedule date range ──
+    # If the doctor did NOT specify an end_date, default to exactly 3 days
+    # (today, tomorrow, day-after). This prevents the 8-day / 30-day flood.
+    # If the doctor DID specify end_date, respect it — but cap at 7 days max.
     start = prescription.start_date
-    end = prescription.end_date or (start + timedelta(days=7))  # default 7 days
-    max_end = start + timedelta(days=30)
-    if end > max_end:
-        end = max_end
+
+    if prescription.end_date:
+        end = prescription.end_date
+        # Hard cap at 7 days to prevent runaway schedules
+        max_end = start + timedelta(days=6)  # 7 days total (start inclusive)
+        if end > max_end:
+            logger.warning(
+                "Prescription end_date (%s) exceeds 7-day cap for prescription_id=%d — capping at %s",
+                end, prescription.id, max_end,
+            )
+            end = max_end
+    else:
+        # No end_date given → strictly 3 days only
+        end = start + timedelta(days=2)  # start, start+1, start+2 = 3 days total
+
+    total_days = (end - start).days + 1
+    logger.info(
+        "Schedule date range: start=%s  end=%s  total_days=%d",
+        start, end, total_days,
+    )
 
     schedules = []
     current_date = start
@@ -240,28 +257,8 @@ def generate_schedule_for_prescription(db: Session, prescription: Prescription) 
         len(schedules), prescription.id,
     )
 
-    # ── Create notification records for EVERY schedule entry ──
-    notifications_created = 0
-    for schedule in schedules:
-        sched_datetime = datetime.combine(schedule.scheduled_date, schedule.scheduled_time)
-        title = f"Time to take {prescription.medication_name}"
-        body = f"{prescription.dosage} - {prescription.instructions or prescription.frequency}"
-        try:
-            create_notification(
-                db=db,
-                patient_id=prescription.patient_id,
-                title=title,
-                body=body,
-                notif_type="reminder",
-                schedule_id=schedule.id,
-                sent_at_override=sched_datetime,
-            )
-            notifications_created += 1
-        except Exception as e:
-            logger.error("Failed to create notification for schedule id=%d: %s", schedule.id, e)
-
-    logger.info(
-        "Created %d notifications for prescription id=%d",
-        notifications_created, prescription.id,
-    )
+    # Notifications are NOT pre-created here.
+    # They are derived dynamically from today's pending schedules at query time.
+    # Only missed_alert and caretaker_alert notifications are stored as real DB rows
+    # (created by the background worker when a medication is missed).
     return schedules
