@@ -2,7 +2,7 @@
  * ChatBubble — renders a single chat message (user or AI).
  */
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SPACING } from '../utils/constants';
 
@@ -18,6 +18,13 @@ export default function ChatBubble({ message }) {
       )}
 
       <View style={[styles.bubble, isUser ? styles.userBubble : styles.aiBubble]}>
+        {message.imageUri && (
+          <Image 
+            source={{ uri: message.imageUri }} 
+            style={styles.bubbleImage} 
+            resizeMode="cover"
+          />
+        )}
         <Text style={[styles.text, isUser ? styles.userText : styles.aiText]}>
           {message.text}
         </Text>
@@ -100,5 +107,12 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     marginTop: 6,
     textAlign: 'right',
+  },
+  bubbleImage: {
+    width: 200,
+    height: 200,
+    borderRadius: 12,
+    marginBottom: 8,
+    backgroundColor: COLORS.background,
   },
 });

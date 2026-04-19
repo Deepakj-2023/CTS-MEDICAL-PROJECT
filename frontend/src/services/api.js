@@ -59,8 +59,35 @@ export const notificationAPI = {
 
 // ── AI APIs ──
 export const aiAPI = {
-  chatQuery: (patientId, query) =>
-    api.post('/ai/query', { patient_id: patientId, query }),
+  chatQuery: (patientId, query, imageUri = null) => {
+    if (imageUri) {
+      const formData = new FormData();
+      formData.append('patient_id', patientId.toString());
+      formData.append('query', query);
+      
+      const filename = imageUri.split('/').pop();
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image`;
+      
+      formData.append('image', {
+        uri: imageUri,
+        name: filename,
+        type: type,
+      });
+      
+      return axios.post(`${API_BASE_URL}/ai/query`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+    }
+    
+    // Fallback to simple JSON for text-only (or keep it as FormData for consistency)
+    const formData = new FormData();
+    formData.append('patient_id', patientId.toString());
+    formData.append('query', query);
+    return axios.post(`${API_BASE_URL}/ai/query`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 
   voiceQuery: async (patientId, audioUri) => {
     const formData = new FormData();

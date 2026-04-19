@@ -5,6 +5,10 @@ AI API routes — chat query and voice query.
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
+from typing import Optional
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 from app.database import get_db
 from app.ai.agent import run_agent
@@ -14,36 +18,42 @@ from app.services import patient_service
 router = APIRouter(prefix="/ai", tags=["AI Assistant"])
 
 
-class ChatQueryRequest(BaseModel):
-    patient_id: int
-    query: str
+from app.ai.vision_service import analyze_image
 
-
-class ChatQueryResponse(BaseModel):
-    patient_id: int
-    query: str
-    response: str
-
-
-@router.post("/query", response_model=ChatQueryResponse)
-async def chat_query(data: ChatQueryRequest, db: Session = Depends(get_db)):
+@router.post("/query")
+async def chat_query(
+    patient_id: int = Form(...),
+    query: str = Form(...),
+    image: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db)
+):
     """
     AI Chat Assistant — ask questions about medications, schedule, etc.
-
-    The AI agent fetches real patient data from the database and responds
-    based ONLY on actual prescriptions and schedules.
+    Supports optional image upload for multimodal analysis.
     """
-    patient = patient_service.get_patient(db, data.patient_id)
+    patient = patient_service.get_patient(db, patient_id)
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
 
-    response = await run_agent(data.patient_id, data.query)
+    # If image is provided, use vision service
+    if image:
+        logger.info("📸 Processing image query for patient_id=%d", patient_id)
+        image_bytes = await image.read()
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Empty image file")
+        
+        response = await analyze_image(image_bytes, query)
+    else:
+        # Standard text query
+        logger.info("💬 Processing text query for patient_id=%d", patient_id)
+        response = await run_agent(patient_id, query)
 
-    return ChatQueryResponse(
-        patient_id=data.patient_id,
-        query=data.query,
-        response=response,
-    )
+    return {
+        "patient_id": patient_id,
+        "query": query,
+        "response": response,
+        "has_image": image is not None
+    }
 
 
 @router.post("/voice-query")

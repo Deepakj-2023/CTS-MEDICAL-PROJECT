@@ -2,9 +2,10 @@
  * ChatAssistant — AI chat interface for patient queries.
  */
 import React, { useState, useRef } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet,
-  SafeAreaView, ActivityIndicator, KeyboardAvoidingView, Platform, Alert
+  SafeAreaView, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, Image
 } from 'react-native';
 import { Audio } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,27 +19,68 @@ export default function ChatAssistant() {
   const [messages, setMessages] = useState([
     {
       id: '0', role: 'ai',
-      text: "Hello! I'm your medical assistant. Ask me about your medications, schedule, or anything related to your prescriptions. 💊",
+      text: "Hello! I'm your medical assistant. Ask me about your medications, schedule, or anything related to your prescriptions. You can also send me a photo of your medicine! 💊",
       timestamp: Date.now(),
     },
   ]);
   const [input, setInput] = useState('');
+  const [selectedImage, setSelectedImage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const listRef = useRef(null);
 
+  const pickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setSelectedImage(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Denied', 'Camera access is required to take photos.');
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setSelectedImage(result.assets[0].uri);
+    }
+  };
+
   const sendMessage = async () => {
     const query = input.trim();
-    if (!query || loading) return;
+    if ((!query && !selectedImage) || loading) return;
 
-    const userMsg = { id: Date.now().toString(), role: 'user', text: query, timestamp: Date.now() };
+    const userMsg = { 
+      id: Date.now().toString(), 
+      role: 'user', 
+      text: query || 'Sent an image', 
+      imageUri: selectedImage,
+      timestamp: Date.now() 
+    };
+    
     setMessages(prev => [...prev, userMsg]);
+    const currentQuery = query || "Please analyze this image.";
+    const currentImage = selectedImage;
+    
     setInput('');
+    setSelectedImage(null);
     setLoading(true);
 
     try {
-      const res = await aiAPI.chatQuery(user.patientId, query);
+      const res = await aiAPI.chatQuery(user.patientId, currentQuery, currentImage);
       const aiMsg = {
         id: (Date.now() + 1).toString(), role: 'ai',
         text: res.data.response, timestamp: Date.now(),
@@ -163,8 +205,28 @@ export default function ChatAssistant() {
           </View>
         )}
 
+        {selectedImage && (
+          <View style={s.previewContainer}>
+            <Image source={{ uri: selectedImage }} style={s.previewImage} />
+            <TouchableOpacity style={s.removeImageBtn} onPress={() => setSelectedImage(null)}>
+              <Ionicons name="close-circle" size={24} color={COLORS.danger} />
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={s.inputRow}>
-          <TouchableOpacity style={s.attachBtn} onPress={() => Alert.alert('Multimodal', 'Select image/video/audio (Coming soon)')}>
+          <TouchableOpacity 
+            style={s.attachBtn} 
+            onPress={() => Alert.alert(
+              'Attach Media',
+              'Choose an option',
+              [
+                { text: 'Camera', onPress: takePhoto },
+                { text: 'Gallery', onPress: pickImage },
+                { text: 'Cancel', style: 'cancel' }
+              ]
+            )}
+          >
             <Ionicons name="add-circle" size={28} color={COLORS.primary} />
           </TouchableOpacity>
           <TextInput
@@ -178,7 +240,7 @@ export default function ChatAssistant() {
             maxLength={500}
             onSubmitEditing={sendMessage}
           />
-          {input.trim() ? (
+          {(input.trim() || selectedImage) ? (
             <TouchableOpacity
               style={[s.sendBtn, loading && s.sendBtnDisabled]}
               onPress={sendMessage}
@@ -250,4 +312,24 @@ const s = StyleSheet.create({
     transform: [{ scale: 1.1 }],
   },
   sendBtnDisabled: { backgroundColor: COLORS.textMuted },
+  previewContainer: {
+    padding: SPACING.sm,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    flexDirection: 'row',
+  },
+  previewImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  removeImageBtn: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: 'transparent',
+  },
 });
