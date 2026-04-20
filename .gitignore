@@ -8,10 +8,32 @@ dist/
 build/
 *.egg
 
+
 # Virtual environments
 backend/venv/
 venv/
 .env
+backend/app/__pycache__
+backend/app/models/__pycache__
+backend/app/routers/__pycache__
+backend/app/schemas/__pycache__
+backend/app/services/__pycache__
+backend/app/utils/__pycache__
+backend/app/workers/__pycache__
+backend/venv
+backend/.env
+backend/.env.example
+D:\CTS-MEDICAL-PROJECT\backend\celerybeat-schedule.bak
+D:\CTS-MEDICAL-PROJECT\backend\celerybeat-schedule.dat
+D:\CTS-MEDICAL-PROJECT\backend\celerybeat-schedule.dir
+D:\CTS-MEDICAL-PROJECT\backend\firebase_service_account.json
+backend/hms.db
+D:\CTS-MEDICAL-PROJECT\backend\hms.db-shm
+backend/hms.db-wal
+backend/app/config.py
+
+
+
 
 # Node / Expo
 node_modules/
@@ -36,3 +58,5 @@ Thumbs.db
 # Firebase
 google-services.json
 GoogleService-Info.plist
+
+backend/audio_files
