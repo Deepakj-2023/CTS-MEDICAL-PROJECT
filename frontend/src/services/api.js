@@ -75,7 +75,7 @@ export const aiAPI = {
         type: type,
       });
       
-      return axios.post(`${API_BASE_URL}/ai/query`, formData, {
+      return api.post('/ai/query', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
     }
@@ -84,7 +84,7 @@ export const aiAPI = {
     const formData = new FormData();
     formData.append('patient_id', patientId.toString());
     formData.append('query', query);
-    return axios.post(`${API_BASE_URL}/ai/query`, formData, {
+    return api.post('/ai/query', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },

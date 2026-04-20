@@ -8,7 +8,7 @@
  *   Android Emulator (AVD)                → 'http://10.0.2.2:8000'
  *   iOS Simulator                         → 'http://localhost:8000'
  */
-export const API_BASE_URL = 'http://10.238.234.6:8000'; // Updated: was 192.168.43.197
+export const API_BASE_URL = 'http://192.168.43.197:8000'; // Updated to match current machine IP (found via ipconfig)
 
 /**
  * Colors — premium dark theme palette.
